@@ -1,11 +1,35 @@
 
 import os
 import random
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
+
 from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    ContextTypes
+)
+
+class HealthCheck(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Telegram Bot is running!")
+
+    def log_message(self, format, *args):
+        pass
+
+def start_web_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthCheck)
+    print(f"Web server running on port {port}")
+    server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Welcome! Bot successfully online hai 🚀")
+    await update.message.reply_text(
+        "Welcome! Bot successfully online hai 🚀"
+    )
 
 async def hello(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Hello bhai! 😎")
@@ -28,8 +52,14 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 def main():
     token = os.getenv("BOT_TOKEN")
+
     if not token:
         raise ValueError("BOT_TOKEN missing!")
+
+    threading.Thread(
+        target=start_web_server,
+        daemon=True
+    ).start()
 
     app = Application.builder().token(token).build()
 
@@ -44,3 +74,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
